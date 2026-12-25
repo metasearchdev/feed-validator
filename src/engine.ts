@@ -1495,7 +1495,7 @@ const TARGET_TOOL_SLUG: Record<FeedTarget, string> = {
 
 export function issueHelpUrl(target: FeedTarget, code: string) {
   const slug = TARGET_TOOL_SLUG[target] || "hotel-feed-validator";
-  return `https://metasearch.com.tr/en/tools/${slug}#issue-${encodeURIComponent(code.toLowerCase())}`;
+  return `https://metasearch.dev/tools/${slug}#issue-${encodeURIComponent(code.toLowerCase())}`;
 }
 
 export type FeedDiffSummary = {
@@ -1861,7 +1861,7 @@ export function formatFeedValidationSarif(
           driver: {
             name: "@metasearch/feed-validator",
             version: driverVersion,
-            informationUri: "https://metasearch.com.tr/en/tools/hotel-feed-validator",
+            informationUri: "https://metasearch.dev/tools/hotel-feed-validator",
             rules,
           },
         },

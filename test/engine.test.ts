@@ -25,7 +25,7 @@ test("trivago CSV requires accommodation type and category", () => {
   const result = validateFeed("trivago", csv);
   const missingType = result.issues.find((i) => i.code === "MISSING_ACCOMMODATION_TYPE");
   assert.ok(missingType);
-  assert.match(missingType.helpUrl || "", /^https:\/\/metasearch\.com\.tr\/en\/tools\//);
+  assert.match(missingType.helpUrl || "", /^https:\/\/metasearch\.dev\/tools\//);
   assert.ok(result.issues.some((i) => i.code === "MISSING_CATEGORY"));
 });
 

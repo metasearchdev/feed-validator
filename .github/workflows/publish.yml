@@ -12,8 +12,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     env:
-      METASEARCH_SITE_RAW_URL: ${{ vars.METASEARCH_SITE_ENGINE_URL || 'https://raw.githubusercontent.com/metasearchcomtr/metasearch/master/lib/feed-validation-engine.ts' }}
-      METASEARCH_SITE_CORE_URL: ${{ vars.METASEARCH_SITE_CORE_URL || 'https://raw.githubusercontent.com/metasearchcomtr/metasearch/master/lib/static-feed-core.ts' }}
+      METASEARCH_SITE_RAW_URL: ${{ vars.METASEARCH_SITE_ENGINE_URL || 'https://raw.githubusercontent.com/metasearchdev/metasearch/master/lib/feed-validation-engine.ts' }}
+      METASEARCH_SITE_CORE_URL: ${{ vars.METASEARCH_SITE_CORE_URL || 'https://raw.githubusercontent.com/metasearchdev/metasearch/master/lib/static-feed-core.ts' }}
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -22,7 +22,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:coverage
-      - name: Verify 1:1 parity with metasearch.com.tr core & engine
+      - name: Verify 1:1 parity with metasearch.dev core & engine
         env:
           GITHUB_TOKEN: ${{ secrets.METASEARCH_SITE_READ_TOKEN }}
         run: |
@@ -33,7 +33,7 @@ jobs:
           fi
           CORE_CODE="$(curl -sSL -w '%{http_code}' "${AUTH_HEADER[@]}" "$METASEARCH_SITE_CORE_URL" -o /tmp/site-core.ts)"
           if [ "$CORE_CODE" = "404" ] && [ -z "${GITHUB_TOKEN:-}" ]; then
-            echo "::warning::Skipping remote engine parity check: metasearchcomtr/metasearch is private and METASEARCH_SITE_READ_TOKEN is not configured."
+            echo "::warning::Skipping remote engine parity check: metasearchdev/metasearch is private and METASEARCH_SITE_READ_TOKEN is not configured."
             exit 0
           fi
           if [ "$CORE_CODE" != "200" ]; then

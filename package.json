@@ -34,11 +34,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/metasearchcomtr/feed-validator.git"
+    "url": "git+https://github.com/metasearchdev/feed-validator.git"
   },
-  "homepage": "https://metasearch.com.tr/en/tools/hotel-feed-validator",
+  "homepage": "https://metasearch.dev/tools/hotel-feed-validator",
   "bugs": {
-    "url": "https://github.com/metasearchcomtr/feed-validator/issues"
+    "url": "https://github.com/metasearchdev/feed-validator/issues"
   },
   "keywords": [
     "hotel",

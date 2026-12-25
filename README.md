@@ -1,7 +1,7 @@
 # @metasearch/feed-validator
 
 [![npm version](https://img.shields.io/npm/v/%40metasearch%2Ffeed-validator)](https://www.npmjs.com/package/@metasearch/feed-validator)
-[![CI](https://github.com/metasearchcomtr/feed-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/metasearchcomtr/feed-validator/actions/workflows/ci.yml)
+[![CI](https://github.com/metasearchdev/feed-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/metasearchdev/feed-validator/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Open-source hotel feed validation CLI and Node.js SDK for travel and metasearch integrations.
@@ -167,7 +167,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v5
-  - uses: metasearchcomtr/feed-validator@v0.2.0
+  - uses: metasearchdev/feed-validator@v0.2.0
     id: feed
     with:
       feed: feeds/hotels.csv
@@ -220,20 +220,20 @@ Do not post private hotel feeds, credentials, or customer data in public GitHub 
 Prefer an agent-native interface? The companion remote MCP server is available at:
 
 ```text
-https://metasearch.com.tr/mcp
+https://mcp.metasearch.dev/mcp
 ```
 
-Repository: [metasearchcomtr/metasearch-mcp](https://github.com/metasearchcomtr/metasearch-mcp)
+Repository: [metasearchdev/metasearch-mcp](https://github.com/metasearchdev/metasearch-mcp)
 
-Registry identity: `tr.com.metasearch/metasearch-mcp`
+Registry identity: `dev.metasearch/metasearch-mcp`
 
 ## Documentation
 
 - [Example feeds and CI usage](examples/README.md)
-- [Hotel Feed Validator](https://metasearch.com.tr/en/tools/hotel-feed-validator)
-- [Hotel feed requirements comparison](https://metasearch.com.tr/en/compare/hotel-feed-requirements)
-- [Validate hotel feeds with MCP](https://metasearch.com.tr/en/resources/validate-hotel-feeds-with-mcp)
-- [Travel AI Search (GEO/AEO) Readiness CLI (`@metasearch/ai-readiness`)](https://github.com/metasearchcomtr/ai-readiness)
+- [Hotel Feed Validator](https://metasearch.dev/tools/hotel-feed-validator)
+- [Hotel feed requirements comparison](https://metasearch.dev/compare/hotel-feed-requirements)
+- [Validate hotel feeds with MCP](https://metasearch.dev/resources/validate-hotel-feeds-with-mcp)
+- [Travel AI Search (GEO/AEO) Readiness CLI (`@metasearch/ai-readiness`)](https://github.com/metasearchdev/ai-readiness)
 
 ## Contributing
 

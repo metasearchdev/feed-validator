@@ -1,6 +1,6 @@
 name: "Metasearch Hotel Feed Validator"
 description: "Validate static hotel feeds against Google Hotel Center, Wego, trivago, Meta (2027), Criteo or generic hotel master-data rules, with optional SARIF output for GitHub Code Scanning."
-author: "metasearch.com.tr"
+author: "metasearch.dev"
 branding:
   icon: "check-circle"
   color: "blue"
