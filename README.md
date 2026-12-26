@@ -98,7 +98,7 @@ npx @metasearch/feed-validator validate http://127.0.0.1:8080/hotels.csv --targe
 Pin an exact version in CI pipelines for reproducible builds:
 
 ```bash
-npx --yes @metasearch/feed-validator@0.2.0 validate hotels.csv \
+npx --yes @metasearch/feed-validator@0.2.1 validate hotels.csv \
   --target google-hotel-center \
   --fail-on error
 ```
@@ -158,7 +158,7 @@ Format detection is automatic by default and can be overridden with `--format`.
 
 ### Reusable GitHub Action (with SARIF upload)
 
-Pin to an exact release tag (for example `@v0.2.0`) and grant `security-events: write`. Use `if: always()` on `upload-sarif` so findings still appear in GitHub Code Scanning when `fail-on: error` fails the job:
+Pin to an exact release tag (for example `@v0.2.1`) and grant `security-events: write`. Use `if: always()` on `upload-sarif` so findings still appear in GitHub Code Scanning when `fail-on: error` fails the job:
 
 ```yaml
 permissions:
@@ -167,7 +167,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v5
-  - uses: metasearchdev/feed-validator@v0.2.0
+  - uses: metasearchdev/feed-validator@v0.2.1
     id: feed
     with:
       feed: feeds/hotels.csv
@@ -175,7 +175,7 @@ steps:
       output: sarif
       sarif-file: feed-validation.sarif
       fail-on: error
-      version: "0.2.0"
+      version: "0.2.1"
   - uses: github/codeql-action/upload-sarif@v3
     if: always() && hashFiles('feed-validation.sarif') != ''
     with:
