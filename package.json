@@ -1,6 +1,6 @@
 {
   "name": "@metasearch/feed-validator",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Hotel feed validation CLI and Node.js SDK for Google Hotel Center, Wego, trivago, Meta (2027), Criteo and canonical hotel master data.",
   "type": "module",
   "license": "MIT",

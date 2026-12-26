@@ -11,7 +11,7 @@ function readPackageVersion(): string {
       if (pkg?.version) return pkg.version;
     } catch {}
   }
-  return "0.2.0";
+  return "0.2.1";
 }
 const PKG_VERSION = readPackageVersion();
 

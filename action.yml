@@ -38,9 +38,9 @@ inputs:
     required: false
     default: "false"
   version:
-    description: "Pinned @metasearch/feed-validator npm version to execute (defaults to 0.2.0; set 'local' to run built dist/cli.js in repo CI)."
+    description: "Pinned @metasearch/feed-validator npm version to execute (defaults to 0.2.1; set 'local' to run built dist/cli.js in repo CI)."
     required: false
-    default: "0.2.0"
+    default: "0.2.1"
 
 outputs:
   sarif-file:

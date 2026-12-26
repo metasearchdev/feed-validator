@@ -2,6 +2,12 @@
 
 All notable changes to `@metasearch/feed-validator` are documented here.
 
+## 0.2.1 — 2026-12-26
+
+### Changed
+- Migrated package metadata (`repository`, `homepage`, `bugs`), validation `helpUrl` links, README documentation, and GitHub Action references to `https://metasearch.dev` and `github.com/metasearchdev/feed-validator`.
+- Updated default pinned version in `action.yml` to `0.2.1`.
+
 ## 0.2.0 — 2026-12-15
 
 ### Breaking Changes
