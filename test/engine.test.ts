@@ -273,3 +273,75 @@ test("enforces XML/JSON/CSV safety guards, malformed XML errors, duplicate heade
   const diff = diffFeeds(fullCsv, movedCsv);
   assert.deepEqual(diff.changedRecords, [{ id: "H1", changedFields: ["neighborhood"] }]);
 });
+
+test("empty feeds score 0, invalid ISO/Null-Island rejected, single-hotel JSON with images[] parsed, and large XML parsed cleanly", () => {
+  for (const target of [
+    "google_hotel_center",
+    "wego",
+    "trivago",
+    "meta_catalog",
+    "criteo",
+    "hotel_master_data",
+  ] as const) {
+    const emptyRes = validateFeed(target, "[]");
+    assert.equal(emptyRes.records, 0, `${target} should report 0 records for []`);
+    assert.equal(emptyRes.score, 0, `${target} must score 0 for []`);
+    assert.ok(emptyRes.issues.some((i) => i.code === "NO_RECORDS"));
+  }
+
+  // Non-ISO country codes (UK, XX, ZZ) and Null Island (0, 0) must be flagged
+  const badIsoAndGeo = [
+    "id,name,address,city,country,latitude,longitude,phone",
+    "1,UK Hotel,1 High St,London,UK,51.5,-0.1,+442079460000",
+    "2,XX Hotel,2 High St,Nowhere,XX,0,0,+442079460001",
+    "3,ZZ Hotel,3 High St,Void,ZZ,41.0,29.0,+442079460002",
+  ].join("\n");
+  const gRes = validateFeed("google_hotel_center", badIsoAndGeo);
+  assert.ok(gRes.issues.some((i) => i.code === "INVALID_COUNTRY"));
+  assert.ok(gRes.issues.some((i) => i.code === "INVALID_COORDINATES"));
+  assert.ok(gRes.score < 100);
+
+  const genericRes = validateFeed("hotel_master_data", badIsoAndGeo);
+  assert.ok(genericRes.issues.some((i) => i.code === "INVALID_COUNTRY"));
+  assert.ok(genericRes.issues.some((i) => i.code === "INVALID_COORDINATES"));
+  assert.ok(genericRes.score < 100);
+
+  // Single-hotel JSON with images[] / amenities[] must parse as 1 record (not 0)
+  const singleHotelJson = JSON.stringify({
+    id: "H-1",
+    name: "Aegean Boutique",
+    address: "Coast Road 1",
+    city: "Izmir",
+    country: "TR",
+    latitude: 38.43,
+    longitude: 27.14,
+    images: ["https://example.com/1.jpg", "https://example.com/2.jpg"],
+    amenities: ["wifi", "pool"],
+  });
+  const singleRes = validateFeed("wego", singleHotelJson, "json");
+  assert.equal(singleRes.records, 1);
+  assert.equal(singleRes.score, 100);
+
+  // Single-hotel JSON with object images[] array
+  const singleHotelObjImages = JSON.stringify({
+    id: "H-2",
+    name: "Bosphorus Suites",
+    address: "Ciragan 10",
+    city: "Istanbul",
+    country: "TR",
+    latitude: 41.04,
+    longitude: 29.01,
+    images: [{ url: "https://example.com/a.jpg", caption: "Lobby" }],
+  });
+  const singleObjRes = validateFeed("wego", singleHotelObjImages, "json");
+  assert.equal(singleObjRes.records, 1);
+  assert.equal(singleObjRes.score, 100);
+
+  // 5,000-listing Google Hotel Center XML must parse cleanly without too_many_nodes
+  const listing =
+    "<listing><id>H</id><name>N</name><address>A</address><country>TR</country><phone>+902125550101</phone><latitude>41.0</latitude><longitude>29.0</longitude></listing>";
+  const largeXml = `<listings>${Array.from({ length: 5_000 }, (_, i) => listing.replace("<id>H</id>", `<id>H${i}</id>`)).join("")}</listings>`;
+  const largeRes = validateFeed("google_hotel_center", largeXml, "xml");
+  assert.equal(largeRes.records, 5_000);
+  assert.equal(largeRes.score, 100);
+});

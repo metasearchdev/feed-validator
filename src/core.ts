@@ -163,7 +163,8 @@ export function invalidCoordinateRows(
         lat <= 90 &&
         Number.isFinite(lng) &&
         lng >= -180 &&
-        lng <= 180
+        lng <= 180 &&
+        !(lat === 0 && lng === 0)
         ? -1
         : index;
     })

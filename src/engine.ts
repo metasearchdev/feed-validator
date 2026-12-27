@@ -116,7 +116,24 @@ const aliases = {
 const MAX_JSON_DEPTH = 64;
 const MAX_FEED_RECORDS = 100_000;
 const MAX_CSV_COLUMNS = 500;
-const MAX_XML_NODES = 100_000;
+const MAX_XML_NODES = 1_000_000;
+
+// Official ISO 3166-1 alpha-2 country codes (249 assigned codes + XK for Kosovo used in travel feeds).
+// Rejects non-ISO codes such as UK (must be GB), XX, and ZZ.
+const ISO_3166_ALPHA2 = new Set(
+  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(
+    " ",
+  ),
+);
+
+function isValidIsoCountryCode(raw: unknown, requireUppercase = false): boolean {
+  const trimmed = String(raw ?? "").trim();
+  if (requireUppercase) {
+    return /^[A-Z]{2}$/.test(trimmed) && ISO_3166_ALPHA2.has(trimmed);
+  }
+  const upper = trimmed.toUpperCase();
+  return /^[A-Z]{2}$/.test(upper) && ISO_3166_ALPHA2.has(upper);
+}
 
 function assertSafeJsonDepth(input: string) {
   let depth = 0;
@@ -152,10 +169,27 @@ function parseJson(input: string): FeedRecord[] {
     const preferred = ["hotels", "properties", "items", "products", "listings", "records"]
       .map((key) => object[key])
       .find(Array.isArray);
-    const array = preferred ?? Object.values(object).find(Array.isArray);
-    if (Array.isArray(array)) {
-      if (array.length > MAX_FEED_RECORDS) throw new Error("too_many_records");
-      return array.filter((value) => value && typeof value === "object") as FeedRecord[];
+    if (Array.isArray(preferred)) {
+      if (preferred.length > MAX_FEED_RECORDS) throw new Error("too_many_records");
+      return preferred.filter(
+        (value) => value && typeof value === "object" && !Array.isArray(value),
+      ) as FeedRecord[];
+    }
+    // Single-hotel JSON objects often carry arrays like `images: [...]` or `amenities: [...]`.
+    // When the root object itself has hotel identity fields, treat it as a single record rather than
+    // mistaking a nested field array for the record list.
+    const looksLikeSingleRecord =
+      hasValue(getValue(object, aliases.id)) || hasValue(getValue(object, aliases.name));
+    if (!looksLikeSingleRecord) {
+      const isRecordArray = (value: unknown): value is unknown[] =>
+        Array.isArray(value) &&
+        value.length > 0 &&
+        value.every((entry) => entry && typeof entry === "object" && !Array.isArray(entry));
+      const fallbackArray = Object.values(object).find(isRecordArray);
+      if (Array.isArray(fallbackArray)) {
+        if (fallbackArray.length > MAX_FEED_RECORDS) throw new Error("too_many_records");
+        return fallbackArray as FeedRecord[];
+      }
     }
     return [object];
   }
@@ -389,8 +423,6 @@ function parseXml(input: string, target: FeedTarget): { rows: FeedRecord[]; rowL
     const gt = findXmlTagEnd(input, lt + 1);
     if (gt === -1)
       throw new Error(`Malformed XML: unclosed tag or attribute quote starting at line ${line}.`);
-    nodeCount += 1;
-    if (nodeCount > MAX_XML_NODES) throw new Error("too_many_nodes");
     const tagLine = line;
     line += countNewlines(input, lt, gt + 1);
 
@@ -399,6 +431,10 @@ function parseXml(input: string, target: FeedTarget): { rows: FeedRecord[]; rowL
     if (!rawTag) continue;
 
     const isClosing = rawTag.startsWith("/");
+    if (!isClosing) {
+      nodeCount += 1;
+      if (nodeCount > MAX_XML_NODES) throw new Error("too_many_nodes");
+    }
     const isSelfClosing = !isClosing && rawTag.endsWith("/");
     const cleaned = rawTag.replace(/^\/|\/$/g, "").trim();
     const spaceIdx = cleaned.search(/\s/);
@@ -835,9 +871,13 @@ export function suggestFeedFixes(result: FeedValidationResult) {
           "Assign a stable unique identifier to every property and remove duplicate identifiers.";
       else if (issue.code === "INVALID_COORDINATES")
         action =
-          "Provide latitude between -90 and 90 and longitude between -180 and 180 as a complete pair.";
+          "Provide non-zero latitude between -90 and 90 and longitude between -180 and 180 as a complete pair (avoid placeholder 0,0 coordinates).";
       else if (issue.code === "INVALID_COUNTRY")
-        action = "Normalize country values to the format required by the target platform.";
+        action =
+          "Normalize country values to valid ISO 3166-1 alpha-2 codes (e.g. GB instead of UK; avoid placeholder codes like XX or ZZ).";
+      else if (issue.code === "NO_RECORDS")
+        action =
+          "Supply at least one hotel record in the expected root container or array structure.";
       else if (issue.code === "INVALID_URL" || issue.code === "INVALID_IMAGE_URL")
         action = "Replace invalid URLs with absolute http/https URLs.";
       else if (issue.code === "INVALID_PHONE")
@@ -981,7 +1021,7 @@ export function validateFeed(
       .map((row, index) => {
         const raw = getValue(row, aliases.country);
         if (!hasValue(raw)) return -1;
-        return /^[A-Z]{2}$/.test(String(raw).trim()) ? -1 : index;
+        return isValidIsoCountryCode(raw, true) ? -1 : index;
       })
       .filter((index) => index >= 0);
     weightedMissing += badWegoCountry.length;
@@ -999,7 +1039,7 @@ export function validateFeed(
       requireField("MISSING_NAME", "Hotel name", aliases.name);
     const badCountry = rows
       .map((row, index) =>
-        /^[A-Z]{2}$/.test(String(getValue(row, aliases.country) ?? "").trim()) ? -1 : index,
+        isValidIsoCountryCode(getValue(row, aliases.country), true) ? -1 : index,
       )
       .filter((index) => index >= 0);
     weightedMissing += badCountry.length;
@@ -1167,20 +1207,14 @@ export function validateFeed(
     if (parsed.format === "JSON") {
       const badCountry = rows
         .map((row, index) =>
-          /^[A-Z]{2}$/.test(
-            String(getValue(row, aliases.country) ?? "")
-              .trim()
-              .toUpperCase(),
-          )
-            ? -1
-            : index,
+          isValidIsoCountryCode(getValue(row, aliases.country), false) ? -1 : index,
         )
         .filter((index) => index >= 0);
       if (badCountry.length)
         issues.push({
           level: "warning",
           code: "INVALID_COUNTRY",
-          message: `trivago's JSON hotel-data contract describes country as an ISO 3166 code; ${badCountry.length} record(s) are not two-letter codes.`,
+          message: `trivago's JSON hotel-data contract describes country as an ISO 3166-1 alpha-2 code; ${badCountry.length} record(s) are not valid ISO country codes.`,
           rows: badCountry,
         });
     }
@@ -1361,14 +1395,14 @@ export function validateFeed(
       .map((row, index) => {
         const raw = getValue(row, aliases.country);
         if (!hasValue(raw)) return -1;
-        return /^[A-Z]{2}$/.test(String(raw).trim().toUpperCase()) ? -1 : index;
+        return isValidIsoCountryCode(raw, false) ? -1 : index;
       })
       .filter((index) => index >= 0);
     if (badCountries.length)
       issues.push({
         level: "warning",
         code: "INVALID_COUNTRY",
-        message: `Country code should be a two-letter ISO 3166-1 alpha-2 code (e.g. TR, US) in ${badCountries.length}/${rows.length} record(s).`,
+        message: `Country code must be a valid ISO 3166-1 alpha-2 code (e.g. TR, US, GB — not UK/XX/ZZ) in ${badCountries.length}/${rows.length} record(s).`,
         rows: badCountries,
       });
   }
@@ -1467,7 +1501,7 @@ export function validateFeed(
     errorRowSet.size > 0
       ? Math.max(15, Math.round((1 - errorRowSet.size / rowDenom) * 100) + 25)
       : 100;
-  const score = Math.max(0, Math.min(100, rawScore, errorRatioCap));
+  const score = rows.length === 0 ? 0 : Math.max(0, Math.min(100, rawScore, errorRatioCap));
   const issuesWithHelp = issues.map((issue) => ({
     ...issue,
     helpUrl: issue.helpUrl || issueHelpUrl(target, issue.code),
